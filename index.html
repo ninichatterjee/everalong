@@ -301,7 +301,9 @@ form .btn{background:var(--green);color:var(--mint);justify-self:start}
     <p class="lead">Our pilot starts in spring 2027 in Charlottetown, Stratford, Cornwall and nearby communities. Tell us a bit about what you need and we'll get back to you.</p>
     <ul><li>Booking for yourself or for a parent</li><li>One-time outings or monthly packages</li><li>Residences and clinics: ask us about referral partnerships</li></ul>
   </div>
-  <form id="f" novalidate>
+  <form id="f" name="inquiry" method="POST" action="/" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+    <input type="hidden" name="form-name" value="inquiry">
+    <p hidden><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <div class="row">
       <label for="nm">Your name<input id="nm" name="name" autocomplete="name" required></label>
       <label for="ph">Phone or email<input id="ph" name="contact" autocomplete="email" required></label>
@@ -314,7 +316,7 @@ form .btn{background:var(--green);color:var(--mint);justify-self:start}
     <label for="msg">Anything we should know?<textarea id="msg" name="msg" placeholder="Where you'd like to go, mobility needs, hobbies you'd enjoy sharing…"></textarea></label>
     <button class="btn" type="submit">Send inquiry</button>
     <p class="done" id="done" role="status"></p>
-    <p class="note">Preview site: this form doesn't send anything yet. It will be connected to our booking system before launch.</p>
+    <p class="note">We only use your details to reply to your inquiry.</p>
   </form>
 </div></section>
 
@@ -340,8 +342,21 @@ footer b{color:var(--mint);font-family:"Bebas Neue",sans-serif;font-size:24px;fo
       (nm.value.trim() ? ph : nm).focus();
       return;
     }
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
     done.style.display = 'block';
-    done.textContent = 'Thanks, ' + nm.value.trim().split(' ')[0] + '! This is a preview, so nothing was sent yet. Once booking opens, inquiries like this will come straight to our team.';
+    done.textContent = 'Sending…';
+    fetch('/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: new URLSearchParams(new FormData(f)).toString()
+    }).then(r => {
+      if (!r.ok) throw new Error(r.status);
+      done.textContent = 'Thanks, ' + nm.value.trim().split(' ')[0] + '! We got your inquiry and will be in touch soon.';
+      f.reset();
+    }).catch(() => {
+      done.textContent = 'Sorry, something went wrong and your inquiry was not sent. Please try again in a moment.';
+    }).finally(() => { btn.disabled = false; });
   });
 }
 </script>
